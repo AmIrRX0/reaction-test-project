@@ -1,0 +1,1883 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>آزمون واکنش جهتی</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #12151b;
+    --panel: #1a1f27;
+    --panel-2: #20262f;
+    --grid-line: rgba(255,255,255,0.045);
+    --text: #e9edf2;
+    --text-dim: #8b93a3;
+    --text-faint: #5b6474;
+    --c-right: #4ea1ff;
+    --c-left: #ffb454;
+    --c-up: #4ade9c;
+    --c-down: #ff6fa5;
+    --danger: #ff5c5c;
+    --success: #4ade9c;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'Vazirmatn', sans-serif;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color: transparent;}
+  html,body{
+    margin:0; padding:0; height:100%; width:100%; overflow:hidden;
+    background:
+      linear-gradient(var(--grid-line) 1px, transparent 1px) 0 0/40px 40px,
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px) 0 0/40px 40px,
+      var(--bg);
+    color:var(--text);
+    font-family:var(--sans);
+    touch-action:none;
+    user-select:none;
+    -webkit-user-select:none;
+  }
+  #app{
+    position:relative;
+    height:100%; width:100%;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .screen{
+    position:absolute; inset:0;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding:24px;
+    opacity:0; pointer-events:none;
+    transition:opacity .35s ease;
+  }
+  .screen.active{ opacity:1; pointer-events:auto; }
+
+  /* ---------- shared bits ---------- */
+  .eyebrow{
+    font-family:var(--mono);
+    font-size:11px;
+    letter-spacing:.18em;
+    color:var(--text-faint);
+    text-transform:uppercase;
+    margin-bottom:10px;
+  }
+  .panel{
+    background:var(--panel);
+    border:1px solid rgba(255,255,255,0.06);
+    border-radius:14px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.35);
+  }
+  button{
+    font-family:var(--sans);
+    font-weight:600;
+    border:none; cursor:pointer;
+    border-radius:10px;
+    transition: transform .12s ease, background .2s ease;
+  }
+  button:active{ transform:scale(0.96); }
+  .btn-primary{
+    background:linear-gradient(135deg, var(--c-right), #2f7fd6);
+    color:#08111c;
+    padding:14px 34px;
+    font-size:16px;
+  }
+  input[type="text"]{
+    font-family:var(--mono);
+    background:var(--panel-2);
+    border:1px solid rgba(255,255,255,0.08);
+    color:var(--text);
+    border-radius:10px;
+    padding:14px 16px;
+    font-size:16px;
+    width:100%;
+    outline:none;
+  }
+  input[type="text"]:focus{ border-color:var(--c-right); }
+
+  /* ---------- ID screen ---------- */
+  #screen-id .panel{ width:min(360px, 90vw); padding:32px 28px; text-align:center; }
+  #screen-id h1{ font-size:19px; margin:6px 0 4px; letter-spacing:.01em; }
+  #screen-id p{ font-size:13px; color:var(--text-dim); margin:0 0 22px; line-height:1.8; }
+  #screen-id .field{ margin-bottom:18px; text-align:right; }
+  #screen-id label{ display:block; font-size:12px; color:var(--text-dim); margin-bottom:6px; }
+  #id-error{
+    display:none;
+    font-size:12px; color:var(--danger);
+    font-family:var(--mono);
+    margin:-8px 0 16px; text-align:right;
+  }
+  #id-error.show{ display:block; }
+
+  /* ---------- instruction / mapping screen ---------- */
+  #screen-map{ gap:26px; }
+  .map-title{ font-size:16px; color:var(--text-dim); margin-bottom:4px; }
+  #screen-map .rule-box{
+    background:var(--panel-2); border:1px solid rgba(255,255,255,0.06); border-radius:12px;
+    padding:14px 16px; font-size:13.5px; color:var(--text-dim); line-height:1.9;
+  }
+  #screen-map .rule-box p{ margin:0 0 8px; }
+  #screen-map .rule-box p:last-child{ margin-bottom:0; }
+  .compass{
+    position:relative;
+    width:min(320px, 78vw); height:min(320px, 78vw);
+  }
+  .compass .hub{
+    position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+    width:64px; height:64px; border-radius:50%;
+    background:var(--panel-2);
+    border:1px solid rgba(255,255,255,0.08);
+    display:flex; align-items:center; justify-content:center;
+    font-family:var(--mono); font-size:10px; color:var(--text-faint);
+  }
+  .arrow-node{
+    position:absolute;
+    display:flex; flex-direction:column; align-items:center; gap:6px;
+  }
+  .arrow-node.dir-up{ top:0; left:50%; transform:translateX(-50%); }
+  .arrow-node.dir-down{ bottom:0; left:50%; transform:translateX(-50%); flex-direction:column-reverse; }
+  .arrow-node.dir-left{ left:0; top:50%; transform:translateY(-50%); }
+  .arrow-node.dir-right{ right:0; top:50%; transform:translateY(-50%); }
+  .arrow-node svg{ width:44px; height:44px; filter: drop-shadow(0 4px 14px rgba(0,0,0,.4)); }
+  .arrow-node .lbl{ font-family:var(--mono); font-size:10px; letter-spacing:.08em; color:var(--text-faint); }
+  #map-count{ font-family:var(--mono); color:var(--text-dim); font-size:13px; }
+
+  /* ---------- game screen ---------- */
+  #screen-game{ justify-content:flex-start; padding-top:18px; }
+  .hud{
+    width:100%; max-width:520px;
+    display:flex; justify-content:space-between; align-items:flex-start;
+    font-family:var(--mono);
+  }
+  .hud-block{ display:flex; flex-direction:column; align-items:center; min-width:70px; }
+  .hud-label{ font-size:9px; letter-spacing:.14em; color:var(--text-faint); text-transform:uppercase; margin-bottom:4px; }
+  .hud-value{ font-size:22px; font-weight:600; }
+  #timer-value.warn{ color:var(--danger); }
+  #score-value.pos{ color:var(--success); }
+  #score-value.neg{ color:var(--danger); }
+  .timer-bar-wrap{
+    width:100%; max-width:520px; height:3px; background:rgba(255,255,255,.06);
+    border-radius:2px; margin-top:14px; overflow:hidden;
+  }
+  #timer-bar{ height:100%; width:100%; background:var(--c-right); transition:width 1s linear, background .3s ease; }
+
+  .stage-area{
+    flex:1; width:100%;
+    display:flex; align-items:center; justify-content:center;
+    position:relative;
+  }
+  #trail-canvas{ position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+  .target-wrap{
+    position:relative; width:220px; height:220px;
+    display:flex; align-items:center; justify-content:center;
+  }
+  #target-circle{
+    width:104px; height:104px; border-radius:50%;
+    box-shadow: 0 0 0 1px rgba(255,255,255,.12), 0 20px 50px -10px rgba(0,0,0,.6);
+    touch-action:none;
+    transition: transform .08s ease;
+  }
+  #target-circle.dragging{ transform:scale(1.08); }
+  .tick{
+    position:absolute; font-family:var(--mono); font-size:10px; color:var(--text-faint); letter-spacing:.1em;
+  }
+  .tick.t-up{ top:2px; left:50%; transform:translateX(-50%); }
+  .tick.t-down{ bottom:2px; left:50%; transform:translateX(-50%); }
+  .tick.t-left{ left:2px; top:50%; transform:translateY(-50%); }
+  .tick.t-right{ right:2px; top:50%; transform:translateY(-50%); }
+
+  .feedback-flash{
+    position:absolute; inset:0; border-radius:24px; pointer-events:none;
+    opacity:0;
+  }
+  .feedback-flash.show-correct{ background:radial-gradient(circle, rgba(74,222,156,.18), transparent 70%); opacity:1; transition:opacity .5s ease; }
+  .feedback-flash.show-wrong{ background:radial-gradient(circle, rgba(255,92,92,.18), transparent 70%); opacity:1; transition:opacity .5s ease; }
+
+  .stage-footer{
+    font-family:var(--mono); font-size:11px; color:var(--text-faint);
+    letter-spacing:.08em; margin-bottom:8px;
+  }
+
+  /* ---------- end screen ---------- */
+  #screen-end .panel{ width:min(420px, 90vw); padding:34px 28px; text-align:center; }
+  #screen-end h1{ font-size:20px; margin:8px 0 6px; }
+  #screen-end p{ font-size:13.5px; color:var(--text-dim); line-height:1.9; margin:0 0 20px; }
+  .final-stats{
+    display:flex; justify-content:center; gap:22px;
+    margin-bottom:24px; font-family:var(--mono);
+  }
+  .final-stats .stat{ text-align:center; }
+  .final-stats .stat .v{ font-size:24px; font-weight:700; color:var(--c-right); }
+  .final-stats .stat .l{ font-size:9px; color:var(--text-faint); letter-spacing:.12em; text-transform:uppercase; margin-top:4px; }
+  .btn-row{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+  .btn-secondary{
+    background:var(--panel-2); color:var(--text); border:1px solid rgba(255,255,255,.08);
+    padding:14px 26px; font-size:14px;
+  }
+
+  /* ---------- stroop intro screen ---------- */
+  #screen-stroop-intro .panel{ width:min(540px, 92vw); padding:32px 30px; text-align:right; }
+  #screen-stroop-intro h1{ font-size:19px; margin:6px 0 10px; }
+  #screen-stroop-intro p{ font-size:13.5px; color:var(--text-dim); line-height:1.95; margin:0 0 14px; }
+  #screen-stroop-intro .rule-box{
+    background:var(--panel-2); border:1px solid rgba(255,255,255,0.06); border-radius:12px;
+    padding:14px 16px; margin-bottom:18px;
+  }
+  #screen-stroop-intro .rule-box p{ margin:0 0 8px; }
+  #screen-stroop-intro .rule-box p:last-child{ margin-bottom:0; }
+  .stroop-color-legend{
+    display:flex; flex-wrap:wrap; gap:9px; justify-content:flex-start;
+    margin-bottom:22px;
+  }
+  .color-chip{
+    display:flex; align-items:center; gap:7px;
+    font-family:var(--mono); font-size:11px; color:var(--text-dim);
+    background:var(--panel-2); border:1px solid rgba(255,255,255,.06);
+    padding:7px 11px; border-radius:20px;
+  }
+  .color-chip .dot{ width:14px; height:14px; border-radius:50%; box-shadow:0 0 0 1px rgba(255,255,255,.18); flex-shrink:0; }
+
+  /* ---------- stroop game screen ---------- */
+  #screen-stroop-game{ justify-content:flex-start; padding-top:18px; }
+  #screen-stroop-game .stage-area{ align-items:center; }
+  .stroop-grid{
+    display:grid; grid-template-columns:repeat(3,1fr);
+    gap:clamp(10px,3.2vw,20px);
+    width:min(430px, 88vw);
+    margin:0 auto;
+    direction:ltr;
+  }
+  .stroop-circle{
+    position:relative;
+    aspect-ratio:1/1;
+    border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer;
+    box-shadow: 0 0 0 1px rgba(255,255,255,.14), 0 14px 34px -10px rgba(0,0,0,.6);
+    transition: transform .1s ease, box-shadow .18s ease;
+  }
+  .stroop-circle:active{ transform:scale(0.93); }
+  .stroop-circle.locked{ pointer-events:none; }
+  .stroop-circle .word{
+    direction:rtl;
+    font-family:var(--sans); font-weight:700;
+    font-size:clamp(10.5px,3.1vw,13.5px);
+    color:#fff; text-align:center; line-height:1.2;
+    text-shadow:0 1px 4px rgba(0,0,0,.55);
+    padding:4px; pointer-events:none;
+  }
+  .stroop-circle.flash-correct{ box-shadow:0 0 0 3px var(--success), 0 14px 34px -10px rgba(0,0,0,.6); }
+  .stroop-circle.flash-wrong{ box-shadow:0 0 0 3px var(--danger), 0 14px 34px -10px rgba(0,0,0,.6); }
+  .stroop-circle.reveal{ box-shadow:0 0 0 3px #fff, 0 14px 34px -10px rgba(0,0,0,.6); }
+
+  /* ---------- stroop end screen ---------- */
+  /* ---------- sequence-memory (game 3) screens ---------- */
+  #screen-seq-intro .panel{ width:min(540px, 92vw); padding:32px 30px; text-align:right; }
+  #screen-seq-intro h1{ font-size:19px; margin:6px 0 10px; }
+  #screen-seq-intro p{ font-size:13.5px; color:var(--text-dim); line-height:1.95; margin:0 0 14px; }
+  #screen-seq-intro .rule-box{
+    background:var(--panel-2); border:1px solid rgba(255,255,255,0.06); border-radius:12px;
+    padding:14px 16px; margin-bottom:22px;
+  }
+  #screen-seq-intro .rule-box p{ margin:0 0 8px; display:flex; align-items:center; gap:8px; justify-content:flex-end; }
+  #screen-seq-intro .rule-box p:last-child{ margin-bottom:0; }
+  #screen-seq-intro .rule-box .dot{ width:12px;height:12px;border-radius:50%;flex-shrink:0; }
+
+  #screen-seq-game{ justify-content:flex-start; padding-top:18px; }
+  #screen-seq-game .stage-area{ align-items:center; }
+  .seq-grid{
+    display:grid; grid-template-columns:repeat(3,1fr);
+    gap:clamp(10px,3vw,18px);
+    width:min(380px, 86vw);
+    margin:0 auto;
+    direction:ltr;
+  }
+  .seq-cell{ position:relative; aspect-ratio:1/1; display:flex; align-items:center; justify-content:center; }
+  .seq-square{
+    width:74%; height:74%; border-radius:16px;
+    background:var(--panel-2); border:1px solid rgba(255,255,255,.08);
+    display:flex; align-items:center; justify-content:center;
+    font-family:var(--mono); font-weight:700; font-size:15px; color:var(--text-dim);
+    transition:background .15s ease, transform .12s ease, box-shadow .15s ease, color .15s ease;
+    cursor:default; user-select:none; -webkit-user-select:none;
+  }
+  .seq-square.primed{ box-shadow:0 0 0 2px currentColor inset; cursor:pointer; }
+  .seq-square.primed.color-green{ color:var(--success); }
+  .seq-square.primed.color-red{ color:var(--danger); }
+  .seq-square.appearing{ transform:scale(1.08); }
+  .seq-square.appearing.color-green{ background:var(--success); color:#08130d; box-shadow:0 0 0 2px var(--success); }
+  .seq-square.appearing.color-red{ background:var(--danger); color:#1a0505; box-shadow:0 0 0 2px var(--danger); }
+  .seq-square.used{ opacity:.25; cursor:default; box-shadow:none; }
+  .seq-square.flash-correct{ box-shadow:0 0 0 3px var(--success); }
+  .seq-square.flash-wrong{ box-shadow:0 0 0 3px var(--danger); }
+
+  #screen-seq-end .panel{ width:min(420px, 90vw); padding:34px 28px; text-align:center; }
+  #screen-seq-end h1{ font-size:20px; margin:8px 0 6px; }
+  #screen-seq-end p{ font-size:13.5px; color:var(--text-dim); line-height:1.9; margin:0 0 20px; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ID SCREEN -->
+  <div class="screen active" id="screen-id">
+    <div class="panel">
+      <div class="eyebrow">آزمون واکنش جهتی</div>
+      <h1>شروع آزمون</h1>
+      <p>شناسه‌ی خود را وارد کنید تا آزمون آغاز شود. آزمون ۷۰ ثانیه طول می‌کشد.</p>
+      <div class="field">
+        <label for="id-input">شناسه شرکت‌کننده</label>
+        <input type="text" id="id-input" placeholder="مثلاً P001" autocomplete="off">
+      </div>
+      <div id="id-error">شناسه نادرست است</div>
+      <button class="btn-primary" id="btn-start" style="width:100%;">شروع</button>
+    </div>
+  </div>
+
+  <!-- MAPPING / INSTRUCTION SCREEN -->
+  <div class="screen" id="screen-map">
+    <div class="eyebrow">مرحله آموزش</div>
+    <div class="map-title">این چیدمان رنگ‌ها را به خاطر بسپار</div>
+    <div class="compass">
+      <div class="hub">START</div>
+      <div class="arrow-node dir-up">
+        <svg viewBox="0 0 24 24" fill="none"><path id="arrow-path-up" d="M12 3v18M12 3l-6 6M12 3l6 6" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div class="lbl">UP <span id="lbl-up"></span></div>
+      </div>
+      <div class="arrow-node dir-down">
+        <svg viewBox="0 0 24 24" fill="none"><path id="arrow-path-down" d="M12 21V3M12 21l-6-6M12 21l6-6" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div class="lbl">DOWN <span id="lbl-down"></span></div>
+      </div>
+      <div class="arrow-node dir-left">
+        <svg viewBox="0 0 24 24" fill="none"><path id="arrow-path-left" d="M21 12H3M3 12l6-6M3 12l6 6" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div class="lbl">LEFT <span id="lbl-left"></span></div>
+      </div>
+      <div class="arrow-node dir-right">
+        <svg viewBox="0 0 24 24" fill="none"><path id="arrow-path-right" d="M3 12h18M21 12l-6-6M21 12l-6 6" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div class="lbl">RIGHT <span id="lbl-right"></span></div>
+      </div>
+    </div>
+    <div class="rule-box" style="text-align:right; margin-top:18px;">
+      <p>بعد از شروع، در مرکز صفحه یک دایره‌ی رنگی ظاهر می‌شود. باید همان دایره را به سمت فلشی بکشی که هم‌رنگ آن است — طبق چیدمانی که بالا دیدی.</p>
+      <p>انگشتت را روی دایره نگه دار، آن را به سمت فلش درست بکش و روی همان فلش رها کن. این کار باید برای هر مرحله تکرار شود تا زمان بازی (۷۰ ثانیه) تمام شود.</p>
+    </div>
+    <button class="btn-primary" id="btn-start-reaction" style="width:100%; max-width:280px; margin-top:14px;">شروع بازی</button>
+  </div>
+
+  <!-- GAME SCREEN -->
+  <div class="screen" id="screen-game">
+    <div class="hud">
+      <div class="hud-block">
+        <div class="hud-label">مرحله</div>
+        <div class="hud-value" id="stage-value">۰</div>
+      </div>
+      <div class="hud-block">
+        <div class="hud-label">زمان</div>
+        <div class="hud-value" id="timer-value">70</div>
+      </div>
+      <div class="hud-block">
+        <div class="hud-label">امتیاز</div>
+        <div class="hud-value" id="score-value">0</div>
+      </div>
+    </div>
+    <div class="timer-bar-wrap"><div id="timer-bar"></div></div>
+
+    <div class="stage-area">
+      <canvas id="trail-canvas"></canvas>
+      <div class="feedback-flash" id="feedback-flash"></div>
+      <div class="target-wrap">
+        <div class="tick t-up">UP</div>
+        <div class="tick t-down">DOWN</div>
+        <div class="tick t-left">LEFT</div>
+        <div class="tick t-right">RIGHT</div>
+        <div id="target-circle"></div>
+      </div>
+    </div>
+    <div class="stage-footer" id="stage-footer">دایره را در جهت درست بکش و رها کن</div>
+  </div>
+
+  <!-- END SCREEN -->
+  <div class="screen" id="screen-end">
+    <div class="panel">
+      <div class="eyebrow">پایان آزمون</div>
+      <h1>با تشکر از همکاری شما</h1>
+      <p>داده‌های این آزمون با موفقیت ثبت شد. برای دریافت فایل نتایج روی دکمه‌ی زیر بزنید.</p>
+      <div class="final-stats">
+        <div class="stat"><div class="v" id="final-score">0</div><div class="l">امتیاز نهایی</div></div>
+        <div class="stat"><div class="v" id="final-stages">0</div><div class="l">تعداد مرحله</div></div>
+        <div class="stat"><div class="v" id="final-acc">0%</div><div class="l">دقت</div></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn-secondary" id="btn-download">دانلود نتایج بازی ۱</button>
+        <button class="btn-primary" id="btn-goto-stroop">بازی بعدی</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STROOP INTRO / DESCRIPTION SCREEN -->
+  <div class="screen" id="screen-stroop-intro">
+    <div class="panel">
+      <div class="eyebrow">بازی دوم</div>
+      <h1>استروپ گیم</h1>
+      <p>در هر مرحله ۹ دایره رنگی نمایش داده می‌شود. روی هر دایره نام رنگ خودش نوشته شده، به‌جز یکی از دایره‌ها که روی آن نام رنگی نوشته شده که اصلاً جزو رنگ‌های این بازی نیست و با رنگ خود دایره هم‌خوانی ندارد.</p>
+      <div class="rule-box">
+        <p>باید همان دایره‌ی «نامتناسب» را در سریع‌ترین زمان ممکن پیدا و لمس کنید.</p>
+        <p>بازی ۶۰ ثانیه فرصت دارد. مرحله و امتیاز شما در بالای صفحه نمایش داده می‌شود.</p>
+      </div>
+      <div class="stroop-color-legend" id="stroop-legend"></div>
+      <button class="btn-primary" id="btn-start-stroop" style="width:100%;">شروع بازی</button>
+    </div>
+  </div>
+
+  <!-- STROOP GAME SCREEN -->
+  <div class="screen" id="screen-stroop-game">
+    <div class="hud">
+      <div class="hud-block">
+        <div class="hud-label">مرحله</div>
+        <div class="hud-value" id="stroop-stage-value">۰</div>
+      </div>
+      <div class="hud-block">
+        <div class="hud-label">زمان</div>
+        <div class="hud-value" id="stroop-timer-value">60</div>
+      </div>
+      <div class="hud-block">
+        <div class="hud-label">امتیاز</div>
+        <div class="hud-value" id="stroop-score-value">0</div>
+      </div>
+    </div>
+    <div class="timer-bar-wrap"><div id="stroop-timer-bar"></div></div>
+
+    <div class="stage-area">
+      <div class="stroop-grid" id="stroop-grid"></div>
+    </div>
+    <div class="stage-footer">دایره‌ای که نام رنگ روی آن با هیچ‌کدام از رنگ‌های بازی هم‌خوانی ندارد را لمس کن</div>
+  </div>
+
+  <!-- STROOP END SCREEN -->
+  <div class="screen" id="screen-stroop-end">
+    <div class="panel">
+      <div class="eyebrow">پایان بازی دوم</div>
+      <h1>با تشکر از همکاری شما</h1>
+      <p>داده‌های این آزمون با موفقیت ثبت شد. برای دریافت فایل نتایج روی دکمه‌ی زیر بزنید.</p>
+      <div class="final-stats">
+        <div class="stat"><div class="v" id="stroop-final-score">0</div><div class="l">امتیاز نهایی</div></div>
+        <div class="stat"><div class="v" id="stroop-final-stages">0</div><div class="l">تعداد مرحله</div></div>
+        <div class="stat"><div class="v" id="stroop-final-acc">0%</div><div class="l">دقت</div></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn-secondary" id="btn-download-stroop">دانلود نتایج بازی ۲</button>
+        <button class="btn-primary" id="btn-goto-seq">بازی بعدی</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SEQUENCE-MEMORY INTRO / DESCRIPTION SCREEN -->
+  <div class="screen" id="screen-seq-intro">
+    <div class="panel">
+      <div class="eyebrow">بازی سوم</div>
+      <h1>بازی حافظه‌ی الگو</h1>
+      <p>در هر مرحله چند مربع از یک شبکه‌ی ۹تایی، یکی‌یکی و به ترتیب روشن می‌شوند. الگو را در ذهن بسپار.</p>
+      <div class="rule-box">
+        <p><span class="dot" style="background:var(--success)"></span> اگر مربع‌ها سبز باشند، باید آن‌ها را به همان ترتیبی که ظاهر شدند انتخاب کنی.</p>
+        <p><span class="dot" style="background:var(--danger)"></span> اگر مربع‌ها قرمز باشند، باید برعکس عمل کنی؛ یعنی از آخرین مربعی که ظاهر شده شروع کنی تا برسی به اولین مربع.</p>
+      </div>
+      <button class="btn-primary" id="btn-start-seq" style="width:100%;">شروع بازی</button>
+    </div>
+  </div>
+
+  <!-- SEQUENCE-MEMORY GAME SCREEN -->
+  <div class="screen" id="screen-seq-game">
+    <div class="hud">
+      <div class="hud-block">
+        <div class="hud-label">مرحله</div>
+        <div class="hud-value" id="seq-stage-value">۰</div>
+      </div>
+      <div class="hud-block">
+        <div class="hud-label">زمان</div>
+        <div class="hud-value" id="seq-timer-value">60</div>
+      </div>
+      <div class="hud-block">
+        <div class="hud-label">امتیاز</div>
+        <div class="hud-value" id="seq-score-value">0</div>
+      </div>
+    </div>
+    <div class="timer-bar-wrap"><div id="seq-timer-bar"></div></div>
+
+    <div class="stage-area">
+      <div class="seq-grid" id="seq-grid"></div>
+    </div>
+    <div class="stage-footer" id="seq-footer">الگو را به خاطر بسپار...</div>
+  </div>
+
+  <!-- SEQUENCE-MEMORY END SCREEN -->
+  <div class="screen" id="screen-seq-end">
+    <div class="panel">
+      <div class="eyebrow">پایان بازی سوم</div>
+      <h1>با تشکر از همکاری شما</h1>
+      <p>داده‌های این آزمون با موفقیت ثبت شد. برای دریافت فایل نتایج روی دکمه‌ی زیر بزنید.</p>
+      <div class="final-stats">
+        <div class="stat"><div class="v" id="seq-final-score">0</div><div class="l">امتیاز نهایی</div></div>
+        <div class="stat"><div class="v" id="seq-final-stages">0</div><div class="l">تعداد مرحله</div></div>
+        <div class="stat"><div class="v" id="seq-final-acc">0%</div><div class="l">دقت</div></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn-primary" id="btn-download-seq">دانلود نتایج بازی ۳</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  const DIRS = ["up","down","left","right"];
+  const DIR_LABEL_FA = { up:"بالا", down:"پایین", left:"چپ", right:"راست" };
+  const COLOR_POOL = [
+    { name:"green",   hex:"#4ade9c", fa:"سبز"   },
+    { name:"magenta", hex:"#ff6fa5", fa:"صورتی" },
+    { name:"amber",   hex:"#ffb454", fa:"نارنجی"},
+    { name:"blue",    hex:"#4ea1ff", fa:"آبی"   }
+  ];
+  // dir -> color object; re-shuffled at the start of every game session
+  let COLOR_MAP = {};
+  function shuffleMapping(){
+    const shuffled = [...COLOR_POOL].sort(() => Math.random() - 0.5);
+    COLOR_MAP = {};
+    DIRS.forEach((d, i) => { COLOR_MAP[d] = shuffled[i]; });
+  }
+
+  // participant id -> password. Only listed pairs may start a session.
+  const CREDENTIALS = {
+    "P001": "XAJI0",
+    "P002": "Y6DPB",
+    "P003": "HSAHX",
+    "P004": "THV3A",
+    "P005": "3ZMF8",
+    "P006": "MDD4V",
+    "P007": "30T9N",
+    "P008": "T3W5U",
+    "P009": "ZBIKC",
+    "P010": "IDKWN",
+    "P011": "NHJ7X",
+    "P012": "VG0FN",
+    "P013": "9XUY4",
+    "P014": "1IBLJ",
+    "P015": "H75LX",
+    "P016": "O6QJI",
+    "P017": "UJV6O",
+    "P018": "H9SDB",
+    "P019": "DW2PC",
+    "P020": "N9T84",
+    "P021": "AZYTJ",
+    "P022": "XEPQ8",
+    "P023": "5JSG6",
+    "P024": "5KXVF",
+    "P025": "1T2TA",
+    "P026": "LA753",
+    "P027": "LC58D",
+    "P028": "RC11E",
+    "P029": "RTJ5P",
+    "P030": "HT0HL",
+    "P031": "BBLIP",
+    "P032": "L1J1D",
+    "P033": "GYXO5",
+    "P034": "2284P",
+    "P035": "PR058",
+    "P036": "V8JRP",
+    "P037": "JKVGF",
+    "P038": "WBZQD",
+    "P039": "HB42G",
+    "P040": "J39V1",
+    "P041": "6150U",
+    "P042": "K919B",
+    "P043": "KXCSI",
+    "P044": "SOLSH",
+    "P045": "XH7UG",
+    "P046": "L2HZN",
+    "P047": "IUFTS",
+    "P048": "XO1YU",
+    "P049": "YLF4C",
+    "P050": "9L5FS",
+    "P051": "9QSYU",
+    "P052": "OTELR",
+    "P053": "1W98T",
+    "P054": "FTAAW",
+    "P055": "E3CXD",
+    "P056": "N35TW",
+    "P057": "N41T8",
+    "P058": "D2VRM",
+    "P059": "1RK3W",
+    "P060": "HFMC9",
+    "P061": "MS0PV",
+    "P062": "5A5CK",
+    "P063": "PJY34",
+    "P064": "4CUAR",
+    "P065": "T3RMI",
+    "P066": "NC97N",
+    "P067": "DVVAN",
+    "P068": "ECNB4",
+    "P069": "F9FEC",
+    "P070": "QHR93",
+    "P071": "UM2K6",
+    "P072": "Z44GC",
+    "P073": "ZNPX4",
+    "P074": "3PZ1K",
+    "P075": "QXJ6H",
+    "P076": "9T2TY",
+    "P077": "88EWW",
+    "P078": "N486L",
+    "P079": "82ACD",
+    "P080": "LYNMS",
+    "P081": "HBZW1",
+    "P082": "D1750",
+    "P083": "C6YDJ",
+    "P084": "VPL53",
+    "P085": "LYXRV",
+    "P086": "4BCS7",
+    "P087": "ICA5G",
+    "P088": "V2GEM",
+    "P089": "INPHA",
+    "P090": "AMB5S",
+    "P091": "JZIRS",
+    "P092": "PGK8X",
+    "P093": "DS4S1",
+    "P094": "8AZO0",
+    "P095": "1HVIH",
+    "P096": "7P2F1",
+    "P097": "79JXI",
+    "P098": "YQH0R",
+    "P099": "GU8RZ",
+    "P100": "4FL3W",
+    "P101": "1FI2N",
+    "P102": "ZB4S5",
+    "P103": "C3P8L",
+    "P104": "8S0MD",
+    "P105": "9UNA6",
+    "P106": "2BQ6A",
+    "P107": "ML4J5",
+    "P108": "PR9DZ",
+    "P109": "EB3KD",
+    "P110": "BWDQ4",
+    "P111": "T4FHV",
+    "P112": "1FT0O",
+    "P113": "ZY82O",
+    "P114": "67VG3",
+    "P115": "7SNT1",
+    "P116": "W1YE6",
+    "P117": "043NG",
+    "P118": "UZA8Y",
+    "P119": "XINVZ",
+    "P120": "VB8MN",
+    "P121": "5TG59",
+    "P122": "JOLAL",
+    "P123": "HIOLY",
+    "P124": "C5JRH",
+    "P125": "N4I79",
+    "P126": "KJC23",
+    "P127": "5R3W9",
+    "P128": "FFU51",
+    "P129": "94U85",
+    "P130": "Z6DRB",
+    "P131": "D8DYJ",
+    "P132": "6HT1L",
+    "P133": "0AI3P",
+    "P134": "2LIJV",
+    "P135": "S8ZYE",
+    "P136": "THR9R",
+    "P137": "EFZ97",
+    "P138": "BRFG4",
+    "P139": "HBVQX",
+    "P140": "0C3XH",
+    "P141": "LZQKN",
+    "P142": "6BWK7",
+    "P143": "1R9V6",
+    "P144": "E6LNP",
+    "P145": "61HZT",
+    "P146": "YOG3N",
+    "P147": "82GRD",
+    "P148": "OCDNM",
+    "P149": "SCTG7",
+    "P150": "S6HBG",
+    "P151": "68KJ9",
+    "P152": "W4MHB",
+    "P153": "8XDTK",
+    "P154": "664EA",
+    "P155": "LZDA6",
+    "P156": "6TWER",
+    "P157": "FPRGM",
+    "P158": "4GON4",
+    "P159": "C94CC",
+    "P160": "VX72Z",
+    "P161": "15VEF",
+    "P162": "63FK7",
+    "P163": "FFNTC",
+    "P164": "BNJKO",
+    "P165": "AMPX0",
+    "P166": "7KFTT",
+    "P167": "H1EHN",
+    "P168": "Z8J2I",
+    "P169": "IIJ1T",
+    "P170": "085TI",
+    "P171": "E59VJ",
+    "P172": "IVCUU",
+    "P173": "7REZ7",
+    "P174": "CIVQ7",
+    "P175": "IFJ43",
+    "P176": "1NPOZ",
+    "P177": "LT62Z",
+    "P178": "EIDRC",
+    "P179": "8L75F",
+    "P180": "6W9G5",
+    "P181": "JSMI9",
+    "P182": "GDBTO",
+    "P183": "FYQO8",
+    "P184": "X8WAI",
+    "P185": "E2YUE",
+    "P186": "F4XY7",
+    "P187": "J1526",
+    "P188": "H6I5C",
+    "P189": "SA1EC",
+    "P190": "VL184",
+    "P191": "LOLX3",
+    "P192": "5TWXW",
+    "P193": "PG9XQ",
+    "P194": "PT5UJ",
+    "P195": "H7W6T",
+    "P196": "Q8UF0",
+    "P197": "LIT6K",
+    "P198": "B9890",
+    "P199": "OS7AA",
+    "P200": "ILEBM"
+  };
+
+  const ROUND_SECONDS = 70;
+  const CORRECT_PTS = 10;
+  const WRONG_PTS = -3;
+  const MIN_DRAG_PX = 28;
+
+  let state = {
+    playerId: "",
+    score: 0,
+    stage: 0,
+    timeLeft: ROUND_SECONDS,
+    timerHandle: null,
+    running: false,
+    log: [],
+    currentTrial: null
+  };
+
+  const el = (id) => document.getElementById(id);
+  const screens = {
+    id: el('screen-id'),
+    map: el('screen-map'),
+    game: el('screen-game'),
+    end: el('screen-end'),
+    stroopIntro: el('screen-stroop-intro'),
+    stroopGame: el('screen-stroop-game'),
+    stroopEnd: el('screen-stroop-end'),
+    seqIntro: el('screen-seq-intro'),
+    seqGame: el('screen-seq-game'),
+    seqEnd: el('screen-seq-end')
+  };
+  function showScreen(name){
+    Object.values(screens).forEach(s => s.classList.remove('active'));
+    screens[name].classList.add('active');
+  }
+
+  // ---------------- ID SCREEN ----------------
+  el('btn-start').addEventListener('click', () => {
+    const id = el('id-input').value.trim();
+    const errorEl = el('id-error');
+    if(!id || !Object.prototype.hasOwnProperty.call(CREDENTIALS, id)){
+      errorEl.classList.add('show');
+      return;
+    }
+    errorEl.classList.remove('show');
+    state.playerId = id;
+    startMapping();
+  });
+
+  // ---------------- MAPPING SCREEN ----------------
+  function renderCompass(){
+    DIRS.forEach(d => {
+      const color = COLOR_MAP[d];
+      const path = el('arrow-path-' + d);
+      const lbl = el('lbl-' + d);
+      if(path) path.setAttribute('stroke', color.hex);
+      if(lbl) lbl.textContent = '· ' + color.fa;
+    });
+  }
+
+  function startMapping(){
+    shuffleMapping();
+    renderCompass();
+    showScreen('map');
+  }
+
+  el('btn-start-reaction').addEventListener('click', () => {
+    startGame();
+  });
+
+  // ---------------- GAME SCREEN ----------------
+  const canvas = el('trail-canvas');
+  const ctx = canvas.getContext('2d');
+  function resizeCanvas(){
+    const rect = canvas.parentElement.getBoundingClientRect();
+    canvas.width = rect.width * devicePixelRatio;
+    canvas.height = rect.height * devicePixelRatio;
+    canvas.style.width = rect.width + 'px';
+    canvas.style.height = rect.height + 'px';
+    ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+  }
+  window.addEventListener('resize', resizeCanvas);
+
+  function startGame(){
+    showScreen('game');
+    resizeCanvas();
+    state.score = 0;
+    state.stage = 0;
+    state.timeLeft = ROUND_SECONDS;
+    state.log = [];
+    state.running = true;
+    updateHud();
+    state.timerHandle = setInterval(tickTimer, 1000);
+    nextTrial();
+  }
+
+  function tickTimer(){
+    state.timeLeft -= 1;
+    updateHud();
+    if(state.timeLeft <= 0){
+      endGame();
+    }
+  }
+
+  function updateHud(){
+    el('timer-value').textContent = state.timeLeft;
+    el('timer-value').classList.toggle('warn', state.timeLeft <= 10);
+    el('timer-bar').style.width = (state.timeLeft / ROUND_SECONDS * 100) + '%';
+    if(state.timeLeft <= 10) el('timer-bar').style.background = 'var(--danger)';
+    el('score-value').textContent = state.score;
+    el('score-value').classList.toggle('pos', state.score > 0);
+    el('score-value').classList.toggle('neg', state.score < 0);
+    el('stage-value').textContent = toFa(state.stage);
+  }
+
+  function randomDir(){ return DIRS[Math.floor(Math.random()*DIRS.length)]; }
+
+  function nextTrial(){
+    if(!state.running) return;
+    state.stage += 1;
+    const correctDir = randomDir();
+    const color = COLOR_MAP[correctDir];
+    const circle = el('target-circle');
+    circle.style.background = `radial-gradient(circle at 35% 30%, ${color.hex}, ${shade(color.hex,-18)})`;
+    circle.style.transform = '';
+    circle.classList.remove('dragging');
+    el('feedback-flash').className = 'feedback-flash';
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    state.currentTrial = {
+      correctDir,
+      colorName: color.name,
+      colorFa: color.fa,
+      shownAt: performance.now(),
+      touchStart: null,
+      touchStartTime: null,
+      touchEndTime: null,
+      path: [],
+      resolved: false
+    };
+  }
+
+  // Pointer handling on the target circle
+  const circleEl = el('target-circle');
+  let dragging = false;
+
+  circleEl.addEventListener('pointerdown', (e) => {
+    if(!state.running || !state.currentTrial || state.currentTrial.resolved) return;
+    dragging = true;
+    circleEl.setPointerCapture(e.pointerId);
+    circleEl.classList.add('dragging');
+    const t = state.currentTrial;
+    const now = performance.now();
+    const rect = circleEl.getBoundingClientRect();
+    // origin (0,0) = circle's center at the moment the finger touches down;
+    // t=0 = the moment the finger touches down (not when the circle appeared)
+    t.origin = { x: rect.left + rect.width/2, y: rect.top + rect.height/2 };
+    t.touchStartTime = now;
+    t.touchStart = { x: e.clientX, y: e.clientY };
+    t.path.push({ x: e.clientX, y: e.clientY, t: now });
+  });
+
+  circleEl.addEventListener('pointermove', (e) => {
+    if(!dragging || !state.currentTrial) return;
+    const t = state.currentTrial;
+    const now = performance.now();
+    t.path.push({ x: e.clientX, y: e.clientY, t: now });
+    const dx = e.clientX - t.touchStart.x;
+    const dy = e.clientY - t.touchStart.y;
+    circleEl.style.transform = `translate(${dx}px, ${dy}px) scale(1.08)`;
+    drawTrail(t.path);
+  });
+
+  function endDrag(e){
+    if(!dragging || !state.currentTrial) return;
+    dragging = false;
+    circleEl.classList.remove('dragging');
+    const t = state.currentTrial;
+    const now = performance.now();
+    t.touchEndTime = now;
+    const last = t.path.length ? t.path[t.path.length-1] : t.touchStart;
+    const dx = last.x - t.touchStart.x;
+    const dy = last.y - t.touchStart.y;
+    const dist = Math.hypot(dx,dy);
+
+    let userDir = null;
+    if(dist >= MIN_DRAG_PX){
+      userDir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+    }
+    resolveTrial(userDir, last);
+  }
+  circleEl.addEventListener('pointerup', endDrag);
+  circleEl.addEventListener('pointercancel', endDrag);
+
+  function resolveTrial(userDir, endPoint){
+    const t = state.currentTrial;
+    if(t.resolved) return;
+    t.resolved = true;
+
+    const correct = userDir === t.correctDir;
+    const points = correct ? CORRECT_PTS : WRONG_PTS;
+    state.score += points;
+
+    const reactionTimeMs = Math.round(t.touchStartTime - t.shownAt);
+    const holdDurationMs = Math.round(t.touchEndTime - t.touchStartTime);
+
+    // relative coords: origin (0,0) = circle center at touch-down, x right(+)/left(-), y up(+)/down(-)
+    // relative time: 0 = moment the finger touched down
+    const rel = (p) => ({
+      x: Math.round(p.x - t.origin.x),
+      y: Math.round(-(p.y - t.origin.y)),
+      ms: Math.round(p.t - t.touchStartTime)
+    });
+    const startRel = rel({ x: t.touchStart.x, y: t.touchStart.y, t: t.touchStartTime });
+    const endRel = rel({ x: endPoint.x, y: endPoint.y, t: t.touchEndTime });
+
+    const row = {
+      player_id: state.playerId,
+      stage: state.stage,
+      correct: correct ? 1 : 0,
+      shown_color: t.colorName,
+      correct_direction: t.correctDir,
+      user_direction: userDir || "none",
+      reaction_time_ms: reactionTimeMs,
+      hold_duration_ms: holdDurationMs,
+      start_x: startRel.x,
+      start_y: startRel.y,
+      end_x: endRel.x,
+      end_y: endRel.y,
+      path_points: t.path.map(p => { const r = rel(p); return `${r.x}:${r.y}:${r.ms}`; }).join(';'),
+      stage_score: points,
+      cumulative_score: state.score
+    };
+    state.log.push(row);
+
+    el('feedback-flash').className = 'feedback-flash ' + (correct ? 'show-correct' : 'show-wrong');
+    updateHud();
+
+    circleEl.style.transition = 'transform .25s ease, opacity .25s ease';
+    circleEl.style.opacity = '0';
+    setTimeout(() => {
+      circleEl.style.transition = '';
+      circleEl.style.opacity = '1';
+      if(state.running) nextTrial();
+    }, 260);
+  }
+
+  function drawTrail(path){
+    resizeCanvas.__called = true;
+    const rect = canvas.getBoundingClientRect();
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    path.forEach((p,i) => {
+      const x = p.x - rect.left;
+      const y = p.y - rect.top;
+      if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    });
+    ctx.stroke();
+  }
+
+  function endGame(){
+    state.running = false;
+    clearInterval(state.timerHandle);
+    showEnd();
+  }
+
+  function showEnd(){
+    const total = state.log.length;
+    const correctCount = state.log.filter(r => r.correct === 1).length;
+    const acc = total ? Math.round((correctCount/total)*100) : 0;
+    el('final-score').textContent = state.score;
+    el('final-stages').textContent = total;
+    el('final-acc').textContent = acc + '%';
+    showScreen('end');
+  }
+
+  el('btn-download').addEventListener('click', downloadCsv);
+
+  function downloadCsv(){
+    const headers = [
+      "player_id","stage","correct","shown_color","correct_direction","user_direction",
+      "reaction_time_ms","hold_duration_ms","start_x","start_y","end_x","end_y",
+      "path_points","stage_score","cumulative_score"
+    ];
+    const lines = [headers.join(",")];
+    state.log.forEach(row => {
+      const line = headers.map(h => {
+        let v = row[h];
+        if(typeof v === 'string' && (v.includes(',') || v.includes('"'))){
+          v = '"' + v.replace(/"/g,'""') + '"';
+        }
+        return v;
+      }).join(",");
+      lines.push(line);
+    });
+    const csv = "﻿" + lines.join("\n");
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `reaction-game_${state.playerId}_${Date.now()}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  // ================= STROOP GAME =================
+  const STROOP_COLORS = [
+    { key:"blue",   fa:"آبی",      hex:"#4ea1ff" },
+    { key:"red",    fa:"قرمز",     hex:"#ff5c5c" },
+    { key:"yellow", fa:"زرد",      hex:"#f4d94a" },
+    { key:"green",  fa:"سبز",      hex:"#4ade9c" },
+    { key:"orange", fa:"نارنجی",   hex:"#ffb454" },
+    { key:"black",  fa:"سیاه",     hex:"#15171c" },
+    { key:"gray",   fa:"خاکستری",  hex:"#9aa4b2" },
+    { key:"purple", fa:"بنفش",     hex:"#b28dff" },
+    { key:"pink",   fa:"صورتی",    hex:"#ff6fa5" },
+    { key:"brown",  fa:"قهوه‌ای",  hex:"#a9714f" }
+  ];
+
+
+  const STROOP_ROUND_SECONDS = 60;
+  const STROOP_CORRECT_PTS = 10;
+  const STROOP_WRONG_PTS = -3;
+
+  let stroopState = {
+    score: 0,
+    stage: 0,
+    timeLeft: STROOP_ROUND_SECONDS,
+    timerHandle: null,
+    running: false,
+    log: [],
+    currentTrial: null
+  };
+
+  function renderStroopLegend(){
+    const wrap = el('stroop-legend');
+    if(!wrap) return;
+    wrap.innerHTML = "";
+    STROOP_COLORS.forEach(c => {
+      const chip = document.createElement('div');
+      chip.className = 'color-chip';
+      chip.innerHTML = `<span class="dot" style="background:${c.hex}"></span><span>${c.fa}</span>`;
+      wrap.appendChild(chip);
+    });
+  }
+
+  el('btn-goto-stroop').addEventListener('click', () => {
+    renderStroopLegend();
+    showScreen('stroopIntro');
+  });
+
+  el('btn-start-stroop').addEventListener('click', () => {
+    startStroopGame();
+  });
+
+  function shuffleArr(arr){
+    const a = [...arr];
+    for(let i = a.length - 1; i > 0; i--){
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function startStroopGame(){
+    showScreen('stroopGame');
+    stroopState.score = 0;
+    stroopState.stage = 0;
+    stroopState.timeLeft = STROOP_ROUND_SECONDS;
+    stroopState.log = [];
+    stroopState.running = true;
+    updateStroopHud();
+    stroopState.timerHandle = setInterval(stroopTickTimer, 1000);
+    nextStroopTrial();
+  }
+
+  function stroopTickTimer(){
+    stroopState.timeLeft -= 1;
+    updateStroopHud();
+    if(stroopState.timeLeft <= 0){
+      endStroopGame();
+    }
+  }
+
+  function updateStroopHud(){
+    el('stroop-timer-value').textContent = stroopState.timeLeft;
+    el('stroop-timer-value').classList.toggle('warn', stroopState.timeLeft <= 10);
+    el('stroop-timer-bar').style.width = (stroopState.timeLeft / STROOP_ROUND_SECONDS * 100) + '%';
+    el('stroop-timer-bar').style.background = stroopState.timeLeft <= 10 ? 'var(--danger)' : 'var(--c-right)';
+    el('stroop-score-value').textContent = stroopState.score;
+    el('stroop-score-value').classList.toggle('pos', stroopState.score > 0);
+    el('stroop-score-value').classList.toggle('neg', stroopState.score < 0);
+    el('stroop-stage-value').textContent = toFa(stroopState.stage);
+  }
+
+  function nextStroopTrial(){
+    if(!stroopState.running) return;
+    stroopState.stage += 1;
+
+    // pick 9 of the 10 in-game colors for this stage's circles; the 10th
+    // (left-out) color's name becomes the mismatched label on the "odd" circle
+    const shuffledColors = shuffleArr(STROOP_COLORS);
+    const nineColors = shuffledColors.slice(0, 9);
+    const missingColor = shuffledColors[9];
+    const circles = nineColors.map(c => ({
+      colorKey: c.key, colorFa: c.fa, hex: c.hex, label: c.fa, isOdd: false
+    }));
+
+    // one random circle becomes the "odd" one: its label is swapped for the
+    // name of the color that isn't present anywhere on the board this stage
+    const oddIdx = Math.floor(Math.random() * circles.length);
+    circles[oddIdx].label = missingColor.fa;
+    circles[oddIdx].isOdd = true;
+
+    const displayOrder = shuffleArr(circles);
+
+    const grid = el('stroop-grid');
+    grid.innerHTML = "";
+    displayOrder.forEach((c, i) => {
+      const node = document.createElement('div');
+      node.className = 'stroop-circle';
+      node.dataset.num = i + 1; // hidden position number, not shown to the player
+      node.style.background = `radial-gradient(circle at 35% 30%, ${c.hex}, ${shade(c.hex,-18)})`;
+      node.innerHTML = `<span class="word">${c.label}</span>`;
+      const wordEl = node.querySelector('.word');
+      const dark = readableTextColor(c.hex) === '#15171c';
+      wordEl.style.color = dark ? '#15171c' : '#ffffff';
+      wordEl.style.textShadow = dark
+        ? '0 0 3px rgba(255,255,255,.55), 0 0 3px rgba(255,255,255,.55)'
+        : '0 1px 4px rgba(0,0,0,.55)';
+      node.addEventListener('pointerdown', () => {
+        const trial = stroopState.currentTrial;
+        if(!stroopState.running || !trial || trial.resolved) return;
+        node._pressStart = performance.now();
+      });
+      node.addEventListener('pointerup', () => handleStroopClick(c, node));
+      grid.appendChild(node);
+    });
+
+    const correctNum = displayOrder.findIndex(c => c.isOdd) + 1;
+
+    stroopState.currentTrial = {
+      circles: displayOrder,
+      correctColorKey: circles[oddIdx].colorKey,
+      correctColorFa: circles[oddIdx].colorFa,
+      correctLabel: circles[oddIdx].label,
+      correctCircleNum: correctNum,
+      shownAt: performance.now(),
+      resolved: false
+    };
+  }
+
+  function handleStroopClick(circle, node){
+    const t = stroopState.currentTrial;
+    if(!stroopState.running || !t || t.resolved) return;
+    const pressStart = node._pressStart || performance.now();
+    const releaseAt = performance.now();
+    t.resolved = true;
+
+    const correct = circle.isOdd;
+    const points = correct ? STROOP_CORRECT_PTS : STROOP_WRONG_PTS;
+    stroopState.score += points;
+    const reactionTimeMs = Math.round(pressStart - t.shownAt);
+    const holdDurationMs = Math.max(0, Math.round(releaseAt - pressStart));
+
+    node.classList.add(correct ? 'flash-correct' : 'flash-wrong');
+    if(!correct){
+      // also reveal which circle was the correct one
+      const gridEls = el('stroop-grid').children;
+      Array.from(gridEls).forEach((child, i) => {
+        if(t.circles[i].isOdd) child.classList.add('reveal');
+      });
+    }
+    Array.from(el('stroop-grid').children).forEach(c => c.classList.add('locked'));
+
+    const row = {
+      player_id: state.playerId,
+      stage: stroopState.stage,
+      correct: correct ? 1 : 0,
+      correct_circle_color: t.correctColorFa,
+      selected_circle_color: circle.colorFa,
+      correct_circle_label: t.correctLabel,
+      selected_circle_label: circle.label,
+      correct_circle_number: t.correctCircleNum,
+      selected_circle_number: parseInt(node.dataset.num, 10),
+      reaction_time_ms: reactionTimeMs,
+      hold_duration_ms: holdDurationMs,
+      stage_score: points,
+      cumulative_score: stroopState.score
+    };
+    stroopState.log.push(row);
+
+    updateStroopHud();
+
+    setTimeout(() => {
+      if(stroopState.running) nextStroopTrial();
+    }, 320);
+  }
+
+  function endStroopGame(){
+    stroopState.running = false;
+    clearInterval(stroopState.timerHandle);
+    showStroopEnd();
+  }
+
+  function showStroopEnd(){
+    const total = stroopState.log.length;
+    const correctCount = stroopState.log.filter(r => r.correct === 1).length;
+    const acc = total ? Math.round((correctCount/total)*100) : 0;
+    el('stroop-final-score').textContent = stroopState.score;
+    el('stroop-final-stages').textContent = total;
+    el('stroop-final-acc').textContent = acc + '%';
+    showScreen('stroopEnd');
+  }
+
+  el('btn-download-stroop').addEventListener('click', downloadStroopCsv);
+
+  function downloadStroopCsv(){
+    const headers = [
+      "player_id","stage","correct","correct_circle_color","selected_circle_color",
+      "correct_circle_label","selected_circle_label",
+      "correct_circle_number","selected_circle_number",
+      "reaction_time_ms","hold_duration_ms","stage_score","cumulative_score"
+    ];
+    const lines = [headers.join(",")];
+    stroopState.log.forEach(row => {
+      const line = headers.map(h => {
+        let v = row[h];
+        if(typeof v === 'string' && (v.includes(',') || v.includes('"'))){
+          v = '"' + v.replace(/"/g,'""') + '"';
+        }
+        return v;
+      }).join(",");
+      lines.push(line);
+    });
+    const csv = "﻿" + lines.join("\n");
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `stroop-game_${state.playerId}_${Date.now()}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  // ================= SEQUENCE-MEMORY GAME (GAME 3) =================
+  const SEQ_ROUND_SECONDS = 60;
+  const SEQ_CORRECT_PTS = 10;
+  const SEQ_WRONG_PTS = -3;
+  const SEQ_REVEAL_MS = 550;
+  const SEQ_GAP_MS = 220;
+  const SEQ_MIN_LEN = 3;
+  const SEQ_MAX_LEN = 5;
+
+  let seqState = {
+    score: 0,
+    stage: 0,
+    timeLeft: SEQ_ROUND_SECONDS,
+    timerHandle: null,
+    running: false,
+    log: [],
+    squares: {},
+    current: null
+  };
+
+  el('btn-goto-seq').addEventListener('click', () => {
+    showScreen('seqIntro');
+  });
+
+  el('btn-start-seq').addEventListener('click', () => {
+    startSeqGame();
+  });
+
+  function buildSeqGrid(){
+    const grid = el('seq-grid');
+    grid.innerHTML = "";
+    seqState.squares = {};
+    for(let n = 1; n <= 9; n++){
+      const cell = document.createElement('div');
+      cell.className = 'seq-cell';
+      const sq = document.createElement('div');
+      sq.className = 'seq-square';
+      sq.textContent = '';  // number hidden from user
+      sq.dataset.num = n;
+      cell.appendChild(sq);
+      grid.appendChild(cell);
+      seqState.squares[n] = sq;
+    }
+  }
+
+  function startSeqGame(){
+    buildSeqGrid();
+    showScreen('seqGame');
+    seqState.score = 0;
+    seqState.stage = 0;
+    seqState.timeLeft = SEQ_ROUND_SECONDS;
+    seqState.log = [];
+    seqState.running = true;
+    updateSeqHud();
+    seqState.timerHandle = setInterval(seqTickTimer, 1000);
+    nextSeqStage();
+  }
+
+  function seqTickTimer(){
+    seqState.timeLeft -= 1;
+    updateSeqHud();
+    if(seqState.timeLeft <= 0){
+      endSeqGame();
+    }
+  }
+
+  function updateSeqHud(){
+    el('seq-timer-value').textContent = seqState.timeLeft;
+    el('seq-timer-value').classList.toggle('warn', seqState.timeLeft <= 10);
+    el('seq-timer-bar').style.width = (seqState.timeLeft / SEQ_ROUND_SECONDS * 100) + '%';
+    el('seq-timer-bar').style.background = seqState.timeLeft <= 10 ? 'var(--danger)' : 'var(--c-right)';
+    el('seq-score-value').textContent = seqState.score;
+    el('seq-score-value').classList.toggle('pos', seqState.score > 0);
+    el('seq-score-value').classList.toggle('neg', seqState.score < 0);
+    el('seq-stage-value').textContent = toFa(seqState.stage);
+  }
+
+  function nextSeqStage(){
+    if(!seqState.running) return;
+    seqState.stage += 1;
+
+    Object.values(seqState.squares).forEach(sq => {
+      sq.className = 'seq-square';
+      sq.removeEventListener('pointerdown', seqPointerDownHandler);
+      sq.removeEventListener('pointerup', seqPointerUpHandler);
+    });
+
+    const length = SEQ_MIN_LEN + Math.floor(Math.random() * (SEQ_MAX_LEN - SEQ_MIN_LEN + 1));
+    const positions = shuffleArr([1,2,3,4,5,6,7,8,9]).slice(0, length);
+    const color = Math.random() < 0.5 ? 'green' : 'red';
+    const expected = color === 'green' ? positions.slice() : positions.slice().reverse();
+
+    seqState.current = {
+      sequence: positions,
+      color: color,
+      expected: expected,
+      selectionCount: 0,
+      patternCompletedAt: null,
+      pressStartMap: {}
+    };
+
+    el('seq-footer').textContent = 'الگو را به خاطر بسپار...';
+    playSeqReveal(positions, color, 0);
+  }
+
+  function playSeqReveal(positions, color, idx){
+    if(!seqState.running) return;
+    if(idx >= positions.length){
+      seqState.current.patternCompletedAt = performance.now();
+      const colorFa = color === 'green' ? 'سبز' : 'قرمز';
+      el('seq-footer').textContent = color === 'green'
+        ? `مربع‌ها ${colorFa} بودند؛ به همان ترتیب ظاهرشدن انتخاب کن`
+        : `مربع‌ها ${colorFa} بودند؛ برعکس ترتیب ظاهرشدن انتخاب کن`;
+      armSeqSquares(positions, color);
+      return;
+    }
+    const num = positions[idx];
+    const sq = seqState.squares[num];
+    sq.classList.add('appearing', 'color-' + color);
+    setTimeout(() => {
+      if(!seqState.running) return;
+      sq.classList.remove('appearing');
+      setTimeout(() => playSeqReveal(positions, color, idx + 1), SEQ_GAP_MS);
+    }, SEQ_REVEAL_MS);
+  }
+
+  function armSeqSquares(positions, color){
+    // small delay so the footer text renders before touches are registered
+    setTimeout(() => {
+      if(!seqState.running) return;
+      // re-stamp patternCompletedAt right when touches become active
+      seqState.current.patternCompletedAt = performance.now();
+      positions.forEach(num => {
+        const sq = seqState.squares[num];
+        sq.classList.add('primed', 'color-' + color);
+        sq.addEventListener('pointerdown', seqPointerDownHandler);
+        sq.addEventListener('pointerup', seqPointerUpHandler);
+      });
+    }, 80);
+  }
+
+  function seqPointerDownHandler(e){
+    const sq = e.currentTarget;
+    if(!seqState.running || sq.classList.contains('used')) return;
+    const num = parseInt(sq.dataset.num, 10);
+    seqState.current.pressStartMap[num] = performance.now();
+  }
+
+  function seqPointerUpHandler(e){
+    const sq = e.currentTarget;
+    if(!seqState.running || sq.classList.contains('used')) return;
+    const t = seqState.current;
+    const num = parseInt(sq.dataset.num, 10);
+    const now = performance.now();
+    const pressStart = t.pressStartMap[num] || now;
+    const holdDurationMs = Math.max(0, Math.round(now - pressStart));
+
+    const baseline = t.patternCompletedAt;
+    // if baseline is somehow null (shouldn't happen after the arm delay), default to now
+    const reactionTimeMs = baseline != null
+      ? Math.max(0, Math.round(pressStart - baseline))
+      : 0;
+
+    t.selectionCount += 1;
+    const expectedNum = t.expected[t.selectionCount - 1];
+    const correct = expectedNum === num;
+    const points = correct ? SEQ_CORRECT_PTS : SEQ_WRONG_PTS;
+    seqState.score += points;
+
+    t.taps = t.taps || [];
+    t.taps.push({ num, correct, points, holdDurationMs, reactionTimeMs });
+
+    sq.classList.add('used', correct ? 'flash-correct' : 'flash-wrong');
+    sq.removeEventListener('pointerdown', seqPointerDownHandler);
+    sq.removeEventListener('pointerup', seqPointerUpHandler);
+
+    updateSeqHud();
+
+    if(t.selectionCount >= t.sequence.length){
+      const tup = arr => '(' + arr.join(',') + ')';
+
+      seqState.log.push({
+        player_id:          state.playerId,
+        stage:              seqState.stage,
+        color:              t.color === 'green' ? 'سبز' : 'قرمز',
+        appear_order:       tup(t.sequence),
+        correct_order:      tup(t.expected),
+        selected_order:     tup(t.taps.map(tp => tp.num)),
+        correct:            tup(t.taps.map(tp => tp.correct ? 1 : 0)),
+        reaction_time_ms:   tup(t.taps.map(tp => tp.reactionTimeMs)),
+        hold_duration_ms:   tup(t.taps.map(tp => tp.holdDurationMs)),
+        stage_score:        t.taps.reduce((s, tp) => s + tp.points, 0),
+        cumulative_score:   seqState.score
+      });
+
+      setTimeout(() => { if(seqState.running) nextSeqStage(); }, 450);
+    }
+  }
+
+  function endSeqGame(){
+    seqState.running = false;
+    clearInterval(seqState.timerHandle);
+    showSeqEnd();
+  }
+
+  function showSeqEnd(){
+    const total = seqState.log.length;
+    // count stages where all taps were correct: correct tuple has no 0
+    const correctCount = seqState.log.filter(r => !r.correct.includes('0')).length;
+    const acc = total ? Math.round((correctCount/total)*100) : 0;
+    el('seq-final-score').textContent = seqState.score;
+    el('seq-final-stages').textContent = seqState.stage;
+    el('seq-final-acc').textContent = acc + '%';
+    showScreen('seqEnd');
+  }
+
+  el('btn-download-seq').addEventListener('click', downloadSeqCsv);
+
+  function downloadSeqCsv(){
+    const headers = [
+      "player_id","stage","color",
+      "appear_order","correct_order","selected_order",
+      "correct","reaction_time_ms","hold_duration_ms",
+      "stage_score","cumulative_score"
+    ];
+    const lines = [headers.join(",")];
+    seqState.log.forEach(row => {
+      const line = headers.map(h => {
+        let v = row[h];
+        // tuple strings like "(66,64,64,47,440)" get misread by Excel/WPS as
+        // accounting-format negative numbers; the ="..." formula trick forces
+        // them to stay literal text on import
+        if(typeof v === 'string' && v.startsWith('(')){
+          v = '"=""' + v + '"""';
+        } else if(typeof v === 'string' && (v.includes(',') || v.includes('"'))){
+          v = '"' + v.replace(/"/g,'""') + '"';
+        }
+        return v ?? '';
+      }).join(",");
+      lines.push(line);
+    });
+    const csv = "﻿" + lines.join("\n");
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `sequence-game_${state.playerId}_${Date.now()}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  // ---------------- utils ----------------
+  function toFa(n){
+    const map = {'0':'۰','1':'۱','2':'۲','3':'۳','4':'۴','5':'۵','6':'۶','7':'۷','8':'۸','9':'۹'};
+    return String(n).split('').map(c => map[c] !== undefined ? map[c] : c).join('');
+  }
+  function readableTextColor(hex){
+    const num = parseInt(hex.slice(1),16);
+    const r = (num >> 16) & 0xFF, g = (num >> 8) & 0xFF, b = num & 0xFF;
+    const luminance = (0.299*r + 0.587*g + 0.114*b) / 255;
+    return luminance > 0.6 ? '#15171c' : '#ffffff';
+  }
+  function shade(hex, percent){
+    const num = parseInt(hex.slice(1),16);
+    let r = (num >> 16) + Math.round(2.55*percent);
+    let g = ((num >> 8) & 0x00FF) + Math.round(2.55*percent);
+    let b = (num & 0x0000FF) + Math.round(2.55*percent);
+    r = Math.min(255,Math.max(0,r)); g = Math.min(255,Math.max(0,g)); b = Math.min(255,Math.max(0,b));
+    return "#" + (0x1000000 + r*0x10000 + g*0x100 + b).toString(16).slice(1);
+  }
+
+  window.addEventListener('load', resizeCanvas);
+})();
+</script>
+<!-- ============================================================
+     SENSOR ADD-ON  (gyroscope tracking + hand-tremor sensor)
+     این بلوک را عیناً درست قبل از </body> در فایل اصلی بچسبانید.
+     هیچ خطی از کد قبلی تغییر نمی‌کند.
+     ============================================================ -->
+<script>
+(function(){
+  "use strict";
+  try {
+
+  // ---------- config ----------
+  var HP_WINDOW_MS = 300;      // moving-average window removed from the signal (keeps > ~3 Hz = tremor band)
+  var TREMOR_F_MIN = 3, TREMOR_F_MAX = 15, TREMOR_F_STEP = 0.25;
+
+  // game key -> screen id / stage HUD id / CSV header marker / file prefix / end screen
+  var GAMES = {
+    reaction: { screen:'screen-game',        stageEl:'stage-value',        marker:'shown_color',          endScreen:'screen-end',        n:'۱' },
+    stroop:   { screen:'screen-stroop-game', stageEl:'stroop-stage-value', marker:'correct_circle_color', endScreen:'screen-stroop-end', n:'۲' },
+    sequence: { screen:'screen-seq-game',    stageEl:'seq-stage-value',    marker:'appear_order',         endScreen:'screen-seq-end',    n:'۳' }
+  };
+  var SUMMARY_COLS = [
+    "sensor_samples","gyro_rms_dps","tilt_beta_mean_deg","tilt_gamma_mean_deg",
+    "tremor_acc_rms_ms2","tremor_gyro_rms_dps","tremor_peak_hz"
+  ];
+
+  var $ = function(id){ return document.getElementById(id); };
+  var OrigBlob = window.Blob;
+
+  var data = { reaction:[], stroop:[], sequence:[] };   // raw samples per game
+  var current = null;        // key of the game being played right now
+  var t0 = 0;                // performance.now() at game start
+  var lastOri = { a:null, b:null, g:null };
+  var motionSeen = false;
+  var listening = false;
+  var activePointers = {};   // pointerId -> true (finger on screen)
+  var touchCount = 0;
+
+  // ---------- small status dot (grey = no sensor data, green = receiving) ----------
+  var dot = document.createElement('div');
+  dot.style.cssText = 'position:fixed;left:8px;bottom:8px;width:8px;height:8px;border-radius:50%;' +
+                      'background:#5b6474;z-index:9999;pointer-events:none;opacity:.8;';
+  dot.title = 'sensor';
+  document.body.appendChild(dot);
+  function markReceiving(){ dot.style.background = '#4ade9c'; }
+
+  // ---------- helpers ----------
+  function faToInt(s){
+    var out = '';
+    s = String(s || '');
+    for(var i = 0; i < s.length; i++){
+      var c = s.charCodeAt(i);
+      if(c >= 0x06F0 && c <= 0x06F9) out += String(c - 0x06F0);
+      else if(c >= 0x0660 && c <= 0x0669) out += String(c - 0x0660);
+      else if(c >= 48 && c <= 57) out += s[i];
+    }
+    return out ? parseInt(out, 10) : 0;
+  }
+  function currentStage(){
+    var e = current && $(GAMES[current].stageEl);
+    return e ? faToInt(e.textContent) : 0;
+  }
+  function num(v){ return (typeof v === 'number' && isFinite(v)) ? v : null; }
+  function fmt(v, d){ return (v === null || v === undefined || !isFinite(v)) ? '' : v.toFixed(d === undefined ? 3 : d); }
+  function playerId(){ var i = $('id-input'); return i ? i.value.trim() : ''; }
+
+  // ---------- sensor listeners ----------
+  function pushSample(acc, accG, rot){
+    if(!current) return;
+    data[current].push({
+      t: performance.now() - t0,
+      stage: currentStage(),
+      touch: touchCount > 0 ? 1 : 0,
+      ax: acc  ? num(acc.x)  : null, ay: acc  ? num(acc.y)  : null, az: acc  ? num(acc.z)  : null,
+      gx: accG ? num(accG.x) : null, gy: accG ? num(accG.y) : null, gz: accG ? num(accG.z) : null,
+      ra: rot  ? num(rot.alpha) : null, rb: rot ? num(rot.beta) : null, rg: rot ? num(rot.gamma) : null,
+      oa: lastOri.a, ob: lastOri.b, og: lastOri.g
+    });
+  }
+  function onMotion(e){
+    motionSeen = true;
+    markReceiving();
+    pushSample(e.acceleration, e.accelerationIncludingGravity, e.rotationRate);
+  }
+  function onOrientation(e){
+    lastOri.a = num(e.alpha); lastOri.b = num(e.beta); lastOri.g = num(e.gamma);
+    // device with orientation only (no motion events): still record tilt tracking
+    if(!motionSeen && lastOri.b !== null){ markReceiving(); pushSample(null, null, null); }
+  }
+  function attach(){
+    if(listening) return;
+    listening = true;
+    window.addEventListener('devicemotion', onMotion, { passive:true });
+    window.addEventListener('deviceorientation', onOrientation, { passive:true });
+  }
+
+  // iOS 13+ needs an explicit permission request from inside a user gesture
+  var permissionAsked = false;
+  function requestSensors(){
+    try {
+      var reqs = [];
+      var needs = false;
+      if(typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function'){
+        needs = true; reqs.push(DeviceMotionEvent.requestPermission());
+      }
+      if(typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function'){
+        needs = true; reqs.push(DeviceOrientationEvent.requestPermission());
+      }
+      if(!needs){ attach(); return; }
+      if(permissionAsked && listening) return;
+      permissionAsked = true;
+      Promise.all(reqs).then(function(res){
+        if(res.indexOf('granted') !== -1) attach();
+      }).catch(function(){ /* denied or unavailable: games keep working without sensors */ });
+    } catch(err){ /* never break the games */ }
+  }
+  // extra listeners only — the original handlers on these buttons are untouched
+  ['btn-start','btn-start-reaction','btn-start-stroop','btn-start-seq'].forEach(function(id){
+    var b = $(id);
+    if(b) b.addEventListener('click', requestSensors);
+  });
+  // Android / desktop: no permission prompt needed, start listening right away
+  if(!(typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function')) attach();
+
+  // ---------- finger-on-screen flag (lets you separate tremor while holding) ----------
+  window.addEventListener('pointerdown', function(e){
+    if(!activePointers[e.pointerId]){ activePointers[e.pointerId] = true; touchCount++; }
+  }, { capture:true, passive:true });
+  function pointerGone(e){
+    if(activePointers[e.pointerId]){ delete activePointers[e.pointerId]; touchCount = Math.max(0, touchCount - 1); }
+  }
+  window.addEventListener('pointerup', pointerGone, { capture:true, passive:true });
+  window.addEventListener('pointercancel', pointerGone, { capture:true, passive:true });
+
+  // ---------- know which game is running by watching its screen ----------
+  Object.keys(GAMES).forEach(function(key){
+    var scr = $(GAMES[key].screen);
+    if(!scr) return;
+    var wasActive = scr.classList.contains('active');
+    new MutationObserver(function(){
+      var isActive = scr.classList.contains('active');
+      if(isActive && !wasActive){
+        data[key] = [];
+        t0 = performance.now();
+        current = key;
+      } else if(!isActive && wasActive && current === key){
+        current = null;
+      }
+      wasActive = isActive;
+    }).observe(scr, { attributes:true, attributeFilter:['class'] });
+  });
+
+  // ---------- signal processing ----------
+  // subtract a centered moving average -> removes gravity / slow hand movement, keeps tremor
+  function highpass(ts, xs){
+    var n = xs.length, P = new Array(n + 1), out = new Array(n), half = HP_WINDOW_MS / 2;
+    P[0] = 0;
+    for(var i = 0; i < n; i++) P[i+1] = P[i] + xs[i];
+    var lo = 0, hi = 0;
+    for(i = 0; i < n; i++){
+      while(ts[i] - ts[lo] > half) lo++;
+      if(hi < i) hi = i;
+      while(hi + 1 < n && ts[hi+1] - ts[i] <= half) hi++;
+      out[i] = xs[i] - (P[hi+1] - P[lo]) / (hi - lo + 1);
+    }
+    return out;
+  }
+  function axes(samples, kx, ky, kz){
+    var ts = [], X = [], Y = [], Z = [];
+    for(var i = 0; i < samples.length; i++){
+      var s = samples[i];
+      if(s[kx] === null || s[ky] === null || s[kz] === null) continue;
+      ts.push(s.t); X.push(s[kx]); Y.push(s[ky]); Z.push(s[kz]);
+    }
+    return { ts:ts, X:X, Y:Y, Z:Z };
+  }
+  function rms3(a, b, c){
+    if(!a.length) return null;
+    var sum = 0;
+    for(var i = 0; i < a.length; i++) sum += a[i]*a[i] + b[i]*b[i] + c[i]*c[i];
+    return Math.sqrt(sum / a.length);
+  }
+  function peakFreq(ts, comps){
+    var n = ts.length;
+    if(n < 20 || ts[n-1] - ts[0] < 500) return null;   // too short to estimate a frequency
+    var best = null, bestP = 0;
+    for(var f = TREMOR_F_MIN; f <= TREMOR_F_MAX + 1e-9; f += TREMOR_F_STEP){
+      var w = 2 * Math.PI * f / 1000, p = 0;
+      for(var c = 0; c < comps.length; c++){
+        var re = 0, im = 0, x = comps[c];
+        for(var i = 0; i < n; i++){ re += x[i] * Math.cos(w * ts[i]); im -= x[i] * Math.sin(w * ts[i]); }
+        p += re*re + im*im;
+      }
+      if(p > bestP){ bestP = p; best = f; }
+    }
+    return bestP > 0 ? best : null;
+  }
+  function mean(samples, k){
+    var s = 0, c = 0;
+    for(var i = 0; i < samples.length; i++){ if(samples[i][k] !== null){ s += samples[i][k]; c++; } }
+    return c ? s / c : null;
+  }
+
+  function summarize(samples){
+    if(!samples || !samples.length) return ['0','','','','','',''];
+    // gyroscope: overall rotation speed + its tremor component
+    var g = axes(samples, 'ra', 'rb', 'rg');
+    var gyroRms = rms3(g.X, g.Y, g.Z);
+    var gyroTremor = g.ts.length ? rms3(highpass(g.ts, g.X), highpass(g.ts, g.Y), highpass(g.ts, g.Z)) : null;
+    // accelerometer: prefer gravity-free acceleration, fall back to raw accelerometer
+    var a = axes(samples, 'ax', 'ay', 'az');
+    if(!a.ts.length) a = axes(samples, 'gx', 'gy', 'gz');
+    var accTremor = null, freq = null;
+    if(a.ts.length){
+      var hx = highpass(a.ts, a.X), hy = highpass(a.ts, a.Y), hz = highpass(a.ts, a.Z);
+      accTremor = rms3(hx, hy, hz);
+      freq = peakFreq(a.ts, [hx, hy, hz]);
+    }
+    return [
+      String(samples.length), fmt(gyroRms), fmt(mean(samples,'ob'), 2), fmt(mean(samples,'og'), 2),
+      fmt(accTremor, 4), fmt(gyroTremor), fmt(freq, 2)
+    ];
+  }
+
+  function groupByStage(samples){
+    var m = {};
+    for(var i = 0; i < samples.length; i++){
+      var k = samples[i].stage;
+      (m[k] || (m[k] = [])).push(samples[i]);
+    }
+    return m;
+  }
+
+  // ---------- add the sensor columns to the three existing result files ----------
+  // The original download functions build their CSV and call `new Blob([csv], {type:'text/csv'})`.
+  // We extend Blob so that those CSVs get extra columns on the way out; the original code is not edited.
+  function augmentCsv(csv){
+    var bom = csv.charAt(0) === '﻿' ? '﻿' : '';
+    var lines = (bom ? csv.slice(1) : csv).split('\n');
+    var header = lines[0];
+    var key = null;
+    Object.keys(GAMES).forEach(function(k){
+      if(header.indexOf('player_id,stage,') === 0 && header.indexOf(GAMES[k].marker) !== -1) key = k;
+    });
+    if(!key || header.indexOf('sensor_samples') !== -1) return csv;
+    var byStage = groupByStage(data[key]);
+    lines[0] = header + ',' + SUMMARY_COLS.join(',');
+    for(var i = 1; i < lines.length; i++){
+      if(!lines[i]) continue;
+      var stage = parseInt(lines[i].split(',')[1], 10);
+      lines[i] += ',' + summarize(byStage[stage]).join(',');
+    }
+    return bom + lines.join('\n');
+  }
+  function PatchedBlob(parts, opts){
+    try {
+      if(opts && typeof opts.type === 'string' && opts.type.indexOf('text/csv') === 0 &&
+         parts && parts.length === 1 && typeof parts[0] === 'string'){
+        parts = [augmentCsv(parts[0])];
+      }
+    } catch(err){ /* on any problem the original CSV is saved unchanged */ }
+    return new OrigBlob(parts, opts);
+  }
+  PatchedBlob.prototype = OrigBlob.prototype;
+  window.Blob = PatchedBlob;
+
+  // ---------- raw sensor file (every sample) ----------
+  function downloadRaw(key){
+    var pid = playerId();
+    var head = ["player_id","game","stage","t_ms","touching",
+                "acc_x","acc_y","acc_z","accg_x","accg_y","accg_z",
+                "gyro_alpha_dps","gyro_beta_dps","gyro_gamma_dps",
+                "ori_alpha_deg","ori_beta_deg","ori_gamma_deg"];
+    var lines = [head.join(',')];
+    data[key].forEach(function(s){
+      lines.push([pid, key, s.stage, Math.round(s.t), s.touch,
+        fmt(s.ax,4), fmt(s.ay,4), fmt(s.az,4), fmt(s.gx,4), fmt(s.gy,4), fmt(s.gz,4),
+        fmt(s.ra,3), fmt(s.rb,3), fmt(s.rg,3), fmt(s.oa,2), fmt(s.ob,2), fmt(s.og,2)].join(','));
+    });
+    var blob = new OrigBlob(["﻿" + lines.join("\n")], { type:'text/csv;charset=utf-8;' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'sensor-' + key + '_' + pid + '_' + Date.now() + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+  Object.keys(GAMES).forEach(function(key){
+    var scr = $(GAMES[key].endScreen);
+    var row = scr && scr.querySelector('.btn-row');
+    if(!row) return;
+    var b = document.createElement('button');
+    b.className = 'btn-secondary';
+    b.textContent = 'دانلود داده‌های حسگر بازی ' + GAMES[key].n;
+    b.addEventListener('click', function(){ downloadRaw(key); });
+    row.appendChild(b);
+  });
+
+  } catch(err){ /* the add-on must never break the games */ }
+})();
+</script>
+</body>
+</html>
